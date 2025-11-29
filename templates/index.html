@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Data Agent</title>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text-color: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+            /* Prevent body scroll, handle in container */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Center vertically */
+            color: white;
+        }
+
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 800px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            text-align: center;
+            animation: fadeIn 1s ease-in-out;
+            max-height: 90vh;
+            /* Limit height for initial view */
+            overflow-y: auto;
+            /* Scroll if content is too tall */
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1em;
+            outline: none;
+            transition: background 0.3s;
+            box-sizing: border-box;
+            /* Fix padding issue */
+        }
+
+        input:focus {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #fff;
+            color: #764ba2;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .status {
+            margin-top: 20px;
+            font-size: 0.9em;
+            min-height: 20px;
+            opacity: 0.9;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, .3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .logs-container {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.8);
+            /* Darker background for contrast */
+            border-radius: 10px;
+            padding: 20px;
+            text-align: left;
+            max-height: 400px;
+            /* Taller */
+            overflow-y: auto;
+            overflow-x: auto;
+            /* Handle horizontal overflow */
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9em;
+            display: none;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 2px;
+        }
+
+        .log-info {
+            color: #81ecec;
+        }
+
+        .log-step {
+            color: #ffeaa7;
+            font-weight: bold;
+        }
+
+        .log-success {
+            color: #55efc4;
+        }
+
+        .log-warning {
+            color: #fab1a0;
+        }
+
+        .log-error {
+            color: #ff7675;
+        }
+
+        .log-response {
+            color: #a29bfe;
+            background: rgba(162, 155, 254, 0.1);
+            padding: 5px;
+            border-radius: 4px;
+        }
+
+        .json-data {
+            font-size: 0.85em;
+            color: #dfe6e9;
+            white-space: pre-wrap;
+        }
+
+        .screenshot-container {
+            margin-top: 0;
+            /* Reset margin for grid */
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            display: none;
+            text-align: center;
+            height: 100%;
+            /* Fill grid cell */
+            overflow: hidden;
+            display: flex;
+            /* Use flexbox for centering */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .screenshot-label {
+            font-size: 0.9em;
+            color: #81ecec;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .screenshot-container img {
+            max-width: 100%;
+            max-height: 100%;
+            /* Ensure it fits within container */
+            border-radius: 5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* --- Active Mode Layout --- */
+        body.active-mode .container {
+            width: 98%;
+            max-width: 1600px;
+            /* Reasonable max width */
+            height: 95vh;
+            /* Fit in viewport */
+            max-height: none;
+            /* Override default */
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            grid-template-rows: auto 1fr;
+            gap: 20px;
+            padding: 20px;
+            margin: 0;
+            /* Reset margin */
+            overflow: hidden;
+            /* Prevent container scroll, let children scroll */
+        }
+
+        body.active-mode h1,
+        body.active-mode .input-group,
+        body.active-mode button {
+            display: none;
+            /* Hide inputs */
+        }
+
+        /* Screenshot in Active Mode */
+        /* Screenshot in Active Mode */
+        body.active-mode .screenshot-container img {
+            max-height: 100%;
+            /* Use full available height in grid cell */
+            width: auto;
+        }
+
+        /* Status Header in Active Mode */
+        .system-status-header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 1px;
+        }
+
+        .status-badge.working {
+            background: #55efc4;
+            color: #000;
+        }
+
+        .status-badge.idle {
+            background: #fab1a0;
+            color: #000;
+        }
+
+        /* Column 1: Logs */
+        body.active-mode .logs-container {
+            grid-column: 1;
+            grid-row: 2;
+            margin-top: 0;
+            height: 100%;
+            max-height: none;
+            /* Fill height */
+            display: block;
+        }
+
+        /* Column 2: Right Panel */
+        .right-panel {
+            grid-column: 2;
+            grid-row: 2;
+            display: none;
+            /* Hidden by default */
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body.active-mode .right-panel {
+            display: flex;
+        }
+
+        /* Row 1: Preview */
+        .preview-box {
+            flex: 1;
+            min-height: 0;
+            /* Allow shrinking */
+        }
+
+        /* Row 2: Records */
+        .records-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            padding: 0;
+            /* Remove padding to let header flush */
+            overflow-y: auto;
+            border: 1px solid var(--glass-border);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .records-header {
+            position: sticky;
+            top: 0;
+            background: #2d3436;
+            padding: 10px;
+            border-bottom: 1px solid #636e72;
+            font-weight: bold;
+            z-index: 10;
+            /* Ensure it stays on top */
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+        }
+
+        .records-list-content {
+            padding: 15px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .record-item {
+            background: rgba(255, 255, 255, 0.05);
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 3px solid #a29bfe;
+        }
+
+        .record-item h4 {
+            margin: 0 0 5px 0;
+            color: #a29bfe;
+            font-size: 0.9em;
+        }
+
+        .record-item p {
+            margin: 2px 0;
+            font-size: 0.85em;
+            color: #dfe6e9;
+        }
+
+        .record-label {
+            color: #81ecec;
+            font-weight: bold;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            grid-column: 1 / -1;
+            background: rgba(0, 0, 0, 0.8);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 5px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85em;
+            color: #b2bec3;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        body.active-mode .container {
+            grid-template-rows: auto 1fr auto;
+            /* Header, Content, Status Bar */
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container" id="main-container">
+        <!-- System Status Header (Visible only in active mode) -->
+        <div class="system-status-header" id="status-header" style="display: none;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <h2 style="margin: 0; font-size: 1.2em;">Antigravity Agent</h2>
+                <div class="pulse-dot" id="header-dot"></div>
+                <span id="header-status-text" style="font-size: 0.9em; opacity: 0.8;">Initializing...</span>
+            </div>
+            <div class="status-badge working" id="system-badge">WORKING</div>
+        </div>
+
+        <h1>Data Agent</h1>
+
+        <div class="input-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="your@email.com" value="{{ default_email }}" required>
+        </div>
+
+        <div class="input-group">
+            <label for="secret">HF Secret</label>
+            <input type="password" id="secret" placeholder="API Secret" value="{{ hf_secret }}" required>
+        </div>
+
+        <div class="input-group">
+            <label for="url">Task URL</label>
+            <input type="url" id="url" placeholder="https://..." required>
+        </div>
+
+        <button onclick="runAgent()">
+            <span class="spinner" id="spinner"></span>
+            <span id="btn-text">Start Agent</span>
+        </button>
+
+        <button onclick="switchToActiveMode()" style="background: #636e72; margin-top: 10px; font-size: 0.9em;">
+            Switch to API Listener Mode
+        </button>
+
+        <!-- Old Live Status (Hidden in active mode) -->
+        <div id="live-status-container" style="display: none; margin-top: 20px;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <div class="pulse-dot"></div>
+                <h3 id="current-action" style="margin: 0; font-weight: 400; color: #81ecec;">Initializing...</h3>
+            </div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <!-- Logs (Col 1 in Active Mode) -->
+        <div class="logs-container" id="logs">
+            <!-- Logs will appear here -->
+        </div>
+
+        <!-- Right Panel (Col 2 in Active Mode) -->
+        <div class="right-panel">
+            <!-- Top: Preview -->
+            <div class="preview-box">
+                <div class="screenshot-container" id="screenshot-container" style="display: block; height: 100%;">
+                    <div class="screenshot-label">Live Preview</div>
+                    <img id="screenshot-img" src="" alt="Waiting for view..." style="display: none;">
+                    <div id="no-preview" style="padding: 20px; opacity: 0.5;">No preview available</div>
+                </div>
+            </div>
+
+            <!-- Bottom: Records -->
+            <div class="records-container">
+                <div class="records-header">Task Records</div>
+                <div class="records-list-content" id="records-list">
+                    <!-- Records go here -->
+                    <div style="text-align: center; opacity: 0.5; padding: 20px;" id="records-placeholder">Waiting for
+                        tasks...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar" id="bottom-status-bar" style="display: none;">
+            <!-- Will be populated by JS -->
+        </div>
+    </div>
+
+    <style>
+        /* Add pulse animation */
+        .pulse-dot {
+            width: 12px;
+            height: 12px;
+            background-color: #55efc4;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(85, 239, 196, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(85, 239, 196, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(85, 239, 196, 0);
+            }
+        }
+    </style>
+
+    <script>
+        let ws;
+        let currentRecord = null; // To accumulate Q -> A -> Response
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/logs`;
+            ws = new WebSocket(wsUrl);
+
+            ws.onmessage = function (event) {
+                const log = JSON.parse(event.data);
+                appendLog(log);
+                processRecord(log);
+            };
+
+            ws.onclose = function () {
+                // Try to reconnect in 5 seconds
+                setTimeout(connectWebSocket, 5000);
+            };
+        }
+
+        let taskTimers = {}; // Store timer data for each task
+
+        function updateSystemStatus(status, message = "", taskId = null) {
+            const sbContainer = document.getElementById('bottom-status-bar');
+
+            // Ensure status bar is visible in active mode
+            if (document.body.classList.contains('active-mode')) {
+                sbContainer.style.display = 'flex';
+            }
+
+            // If we have a taskId, update THAT specific task's status in the bar
+            if (taskId) {
+                let taskStatusEl = document.getElementById(`sb-status-${taskId}`);
+                if (!taskStatusEl) {
+                    // Create new task entry in status bar
+                    const entry = document.createElement('div');
+                    entry.id = `sb-entry-${taskId}`;
+                    entry.style.marginRight = '15px';
+                    entry.innerHTML = `Task #${taskId}: <span id="sb-status-${taskId}" style="font-weight:bold; color:#fab1a0;">IDLE</span> <span id="sb-timer-${taskId}" style="font-size:0.9em; opacity:0.7;">(0s)</span>`;
+                    sbContainer.appendChild(entry);
+                    taskStatusEl = document.getElementById(`sb-status-${taskId}`);
+                }
+
+                if (status === 'working') {
+                    taskStatusEl.innerText = 'SOLVING';
+                    taskStatusEl.style.color = '#55efc4';
+                } else if (status === 'idle') {
+                    taskStatusEl.innerText = 'IDLE';
+                    taskStatusEl.style.color = '#fab1a0';
+                } else if (status === 'error') {
+                    taskStatusEl.innerText = 'ERROR';
+                    taskStatusEl.style.color = '#ff7675';
+                } else if (status === 'time_over') {
+                    taskStatusEl.innerText = 'TIME OVER';
+                    taskStatusEl.style.color = '#ff7675';
+                } else if (status === 'success') {
+                    taskStatusEl.innerText = 'SOLVED';
+                    taskStatusEl.style.color = '#55efc4';
+                }
+            }
+
+            // Update global header status
+            const headerText = document.getElementById('header-status-text');
+            if (message) {
+                headerText.innerText = message;
+            }
+        }
+
+        function processRecord(log) {
+            const recordsList = document.getElementById('records-list');
+            const placeholder = document.getElementById('records-placeholder');
+
+            // Clear empty state if needed
+            if (placeholder) {
+                placeholder.remove();
+            }
+
+            if (log.type === 'question') {
+                // Start a new record
+                currentRecord = document.createElement('div');
+                currentRecord.className = 'record-item';
+
+                // Use task_id from log if available, else fallback to count
+                const taskNum = log.data && log.data.task_id ? log.data.task_id : (recordsList.children.length + 1);
+
+                currentRecord.innerHTML = `
+                    <h4>Task #${taskNum}</h4>
+                    <p><span class="record-label">Q:</span> ${log.data.question}</p>
+                `;
+                recordsList.insertBefore(currentRecord, recordsList.firstChild); // Insert at top
+
+                // Initialize status bar entry for this task
+                updateSystemStatus('working', 'New Task Started', taskNum);
+
+            } else if (log.type === 'info' && log.data && log.data.task_id) {
+                // Check if record exists for this task_id, if not create a "Pending" one
+                // This ensures the record appears immediately when processing starts
+                const taskNum = log.data.task_id;
+                let existingRecord = Array.from(recordsList.children).find(el => el.innerHTML.includes(`Task #${taskNum}`));
+
+                if (!existingRecord) {
+                    currentRecord = document.createElement('div');
+                    currentRecord.className = 'record-item';
+                    currentRecord.innerHTML = `
+                        <h4>Task #${taskNum}</h4>
+                        <p><span class="record-label">Status:</span> <span style="color: #fdcb6e;">Processing...</span></p>
+                        <p style="font-size: 0.8em; opacity: 0.7;">${log.message}</p>
+                    `;
+                    recordsList.insertBefore(currentRecord, recordsList.firstChild);
+                } else {
+                    // Update the existing record's status text if it's just a placeholder
+                    if (existingRecord.innerHTML.includes("Processing...")) {
+                        existingRecord.querySelector('p:last-child').innerText = log.message;
+                    }
+                    currentRecord = existingRecord;
+                }
+
+                if (log.data.payload) {
+                    // Capture Answer/Payload (Update the pending record)
+                    const answer = log.data.payload.answer || "N/A";
+                    // Remove the "Processing" status line if we have an answer
+                    currentRecord.innerHTML = `
+                        <h4>Task #${taskNum}</h4>
+                        <p><span class="record-label">A:</span> ${answer}</p>
+                        <details style="margin-top:5px; font-size:0.8em; color:#a29bfe; cursor:pointer;">
+                            <summary>Full Payload</summary>
+                            <pre>${JSON.stringify(log.data.payload, null, 2)}</pre>
+                        </details>
+                    `;
+                }
+            } else if (log.type === 'response' && currentRecord) {
+                // Capture Response
+                const isCorrect = log.data.correct;
+                const color = isCorrect ? '#55efc4' : '#ff7675';
+                currentRecord.innerHTML += `
+                    <p style="color: ${color}; margin-top: 5px; font-weight: bold;">
+                        ${isCorrect ? '✔ CORRECT' : '✘ INCORRECT'}
+                    </p>
+                    <p style="font-size:0.8em;">${JSON.stringify(log.data)}</p>
+                `;
+
+                // Update status bar for the current task (assuming currentRecord corresponds to latest task)
+                // Ideally we'd have task_id here too, but for now we assume sequential
+                // Actually, response log might not have task_id. 
+                // But if we track task_id in processRecord scope... 
+                // For simplicity, let's just mark the "latest" task as solved/failed if we can't match ID.
+                // Or better: The backend should send task_id in response log too.
+            }
+        }
+
+        function appendLog(log) {
+            const logsDiv = document.getElementById('logs');
+
+            // Handle Timer Logs
+            if (log.type === 'timer') {
+                const taskId = log.data.task_id;
+                const elapsed = Math.floor(log.data.elapsed);
+                const timerEl = document.getElementById(`sb-timer-${taskId}`);
+                if (timerEl) {
+                    timerEl.innerText = `(${elapsed}s)`;
+                } else {
+                    // If timer update comes before task start log (race condition), create entry
+                    updateSystemStatus('working', '', taskId);
+                }
+                return; // Don't append timer logs to the main log window to avoid clutter
+            }
+
+            // Update Status Header Text & Status Bar
+            let taskId = log.data ? log.data.task_id : null;
+
+            if (log.type === 'step' || log.type === 'info' || log.type === 'action') {
+                updateSystemStatus('working', log.message, taskId);
+            }
+            if (log.type === 'success') {
+                updateSystemStatus('success', "Task Completed Successfully", taskId);
+            }
+            if (log.type === 'error') {
+                if (log.message.includes("TIME LIMIT EXCEEDED")) {
+                    updateSystemStatus('time_over', "Time Limit Exceeded", taskId);
+                } else {
+                    updateSystemStatus('error', "Error Occurred", taskId);
+                }
+            }
+
+            if (log.type === 'screenshot') {
+                const img = document.getElementById('screenshot-img');
+                const noPreview = document.getElementById('no-preview');
+                img.src = `data:image/png;base64,${log.data.image}`;
+                img.style.display = 'block';
+                noPreview.style.display = 'none';
+                log.message = "Screenshot captured";
+            }
+
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${log.type}`;
+
+            let content = `[${log.type.toUpperCase()}] ${log.message}`;
+
+            if (log.data) {
+                // Don't show large image data in logs
+                if (log.type !== 'screenshot') {
+                    content += `<div class="json-data">${JSON.stringify(log.data, null, 2)}</div>`;
+                }
+            }
+
+            entry.innerHTML = content;
+            logsDiv.appendChild(entry);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+        }
+
+        // Connect on load
+        connectWebSocket();
+
+        function switchToActiveMode() {
+            if (!document.body.classList.contains('active-mode')) {
+                document.body.classList.add('active-mode');
+                document.getElementById('status-header').style.display = 'flex';
+                // Hide inputs (handled by CSS)
+
+                // Initialize records list if empty
+                const recordsList = document.getElementById('records-list');
+                if (!recordsList.innerHTML.trim()) {
+                    recordsList.innerHTML = `<div style="text-align: center; opacity: 0.5; padding: 20px;" id="records-placeholder">Waiting for tasks...</div>`;
+                }
+            }
+        }
+
+        // Hook into appendLog to auto-switch
+        const originalAppendLog = appendLog;
+        appendLog = function (log) {
+            // If we receive a task start log, ensure we are in active mode
+            if (log.type === 'info' && (log.message.includes("Task received") || log.message.includes("Processing URL"))) {
+                switchToActiveMode();
+            }
+            originalAppendLog(log);
+        };
+
+        async function runAgent() {
+            const email = document.getElementById('email').value;
+            const secret = document.getElementById('secret').value;
+            const url = document.getElementById('url').value;
+            const statusDiv = document.getElementById('status');
+
+            if (!email || !secret || !url) {
+                statusDiv.innerText = "Please fill in all fields.";
+                statusDiv.style.color = "#ff9999";
+                return;
+            }
+
+            // Switch to Active Mode
+            document.body.classList.add('active-mode');
+            document.getElementById('status-header').style.display = 'flex';
+            updateSystemStatus('working');
+
+            // Clear previous logs
+            // Clear previous logs
+            document.getElementById('logs').innerHTML = '';
+            document.getElementById('records-list').innerHTML = `
+                <div style="text-align: center; opacity: 0.5; padding: 20px;" id="records-placeholder">Waiting for tasks...</div>
+            `;
+
+            let response;
+
+            try {
+                response = await fetch('/run', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, secret, url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert("Error: " + (data.detail || "Unknown error"));
+                    // Maybe revert mode?
+                    document.body.classList.remove('active-mode');
+                    document.getElementById('status-header').style.display = 'none';
+                }
+            } catch (error) {
+                alert("Network Error: " + error.message);
+                document.body.classList.remove('active-mode');
+                document.getElementById('status-header').style.display = 'none';
+                updateSystemStatus('idle');
+            }
+            // Do not reset to idle in finally, wait for WebSocket 'success' or 'error' log
+        }
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+playwright
+httpx
+google-genai
+pandas
+numpy
+requests
+beautifulsoup4
+pypdf
+pillow
+pydub
+openpyxl
+python-multipart
+python-dotenv
+jinja2
+scikit-learn
