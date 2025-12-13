@@ -54,9 +54,9 @@ class SolverAgent:
             self.client = None
         
         # Default to 2.5 Pro (User Request)
-        self.default_model = os.environ.get("GEMINI_MODEL", "gemini-2.5-pro")
+        self.default_model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
         # Use 2.5 Pro (Smart)
-        self.smart_model = os.environ.get("GEMINI_SMART_MODEL", "gemini-2.5-pro")
+        self.smart_model = os.environ.get("GEMINI_SMART_MODEL", "gemini-2.5-flash")
         
         # Student details for the quiz
         self.student_email = self.email
@@ -1108,7 +1108,7 @@ class SolverAgent:
                     if "2.5" in current_model:
                          print("CRITICAL DEBUG: Rate Limit on 2.5 Pro. Switching to 2.0 Flash IMMEDIATELY.")
                          await self.log("Rate Limit on 2.5 Pro. Switching to 2.0 Flash IMMEDIATELY.", type="warning")
-                         return await self.call_gemini(prompt, response_mime_type, model="gemini-2.0-flash")
+                         return await self.call_gemini(prompt, response_mime_type, model="gemini-2.5-flash")
 
                     delay = base_delay * (1.5 ** attempt) + random.uniform(0, 2)
                     await self.log(f"Rate limit/Overload ({current_model}). Retrying in {delay:.1f}s...", type="warning")
@@ -1125,7 +1125,7 @@ class SolverAgent:
         if "2.5" in model_name:
             print("CRITICAL DEBUG: Falling back to gemini-2.0-flash...")
             await self.log("Falling back to gemini-2.0-flash...", type="warning")
-            return await self.call_gemini(prompt, response_mime_type, model="gemini-2.0-flash")
+            return await self.call_gemini(prompt, response_mime_type, model="gemini-2.5-flash")
             
         return None
 
